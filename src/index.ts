@@ -282,21 +282,35 @@ function jdnToGregorian(jdn: number): DateParts {
   };
 }
 
-function jalaliToJdn({ year, month, day }: DateParts): number {
+function jalaliYearStart(year: number): number {
+  // The unadjusted 33-year rule agrees with the civil calendar from 1178
+  // through the start of 1502. ICU's first correction shifts Nowruz 1503.
+  // https://github.com/unicode-org/icu4x/blob/main/utils/calendrical_calculations/src/persian.rs
+  if (year >= 1178 && year <= 1502) {
+    return PERSIAN_EPOCH - 1 + 365 * (year - 1) + div(8 * year + 21, 33);
+  }
+
+  // Retain the arithmetic calendar outside that interval.
   const epBase = year - (year >= 0 ? 474 : 473);
   const epYear = 474 + mod(epBase, 2820);
   return (
-    day +
-    (month <= 7 ? (month - 1) * 31 : (month - 1) * 30 + 6) +
     div(epYear * 682 - 110, 2816) +
     (epYear - 1) * 365 +
     div(epBase, 2820) * 1029983 +
-    (PERSIAN_EPOCH - 1)
+    PERSIAN_EPOCH
   );
 }
 
+function daysBeforeJalaliMonth(month: number): number {
+  return (month - 1) * 30 + Math.min(month - 1, 6);
+}
+
+function jalaliToJdn({ year, month, day }: DateParts): number {
+  return jalaliYearStart(year) + daysBeforeJalaliMonth(month) + day - 1;
+}
+
 function jdnToJalali(jdn: number): DateParts {
-  const depoch = jdn - jalaliToJdn({ year: 475, month: 1, day: 1 });
+  const depoch = jdn - jalaliYearStart(475);
   const cycle = div(depoch, 1029983);
   const cyear = mod(depoch, 1029983);
   let ycycle: number;
@@ -306,11 +320,14 @@ function jdnToJalali(jdn: number): DateParts {
     const aux2 = mod(cyear, 366);
     ycycle = div(2134 * aux1 + 2816 * aux2 + 2815, 1028522) + aux1 + 1;
   }
+  // The arithmetic year can be one day early or late at a civil boundary.
   let year = ycycle + 2820 * cycle + 474;
   if (year <= 0) year -= 1;
-  const yday = jdn - jalaliToJdn({ year, month: 1, day: 1 }) + 1;
+  else if (jdn < jalaliYearStart(year)) year -= 1;
+  else if (jdn >= jalaliYearStart(year + 1)) year += 1;
+  const yday = jdn - jalaliYearStart(year) + 1;
   const month = yday <= 186 ? Math.ceil(yday / 31) : Math.ceil((yday - 6) / 30);
-  const day = jdn - jalaliToJdn({ year, month, day: 1 }) + 1;
+  const day = yday - daysBeforeJalaliMonth(month);
   return { year, month, day };
 }
 

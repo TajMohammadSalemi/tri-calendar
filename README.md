@@ -506,6 +506,10 @@ formatTime(null); // ""
 
 For backward compatibility, calling `formatTime()` or `formatTime(undefined)` still returns the current local time. Accepted date patterns are `YYYY`, `YYYY-MM`, and `YYYY-MM-DD`, using `-`, `/`, or `.` as the separator. A date may optionally be followed by ` HH:mm[:ss]` or `THH:mm[:ss]`, with optional fractional seconds such as `.544031`.
 
+## Jalali leap years
+
+For Jalali years 1178 through 1502, conversion uses the 33-year leap rule described by [Unicode ICU4X](https://github.com/unicode-org/icu4x/blob/main/utils/calendrical_calculations/src/persian.rs). For example, March 20, 2025 is 1403/12/30 and March 21 is 1404/01/01. Outside this interval the library keeps its 2,820-year arithmetic calendar, which can differ from observed dates.
+
 ## Important note about Islamic dates
 
 The `islamic` calendar uses the deterministic Islamic Civil (tabular) calculation. It does not attempt to predict or reproduce local moon sightings. An officially observed Hijri date may differ by one day depending on the country, religious authority, and visibility of the crescent moon.

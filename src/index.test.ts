@@ -13,6 +13,32 @@ test("converts Gregorian to Jalali", () => {
   assert.equal(convertDate("2026-08-02", { from: "gregorian", to: "jalali" }), "1405/05/11");
 });
 
+test("keeps the Jalali leap day in 1403 instead of 1404", () => {
+  assert.equal(formatJalaliDate("1403/12/30"), "1403/12/30");
+  assert.equal(formatJalaliDate("1404/12/30"), "");
+  assert.throws(() => convertDateParts("1404/12/30", "jalali", "gregorian"), RangeError);
+});
+
+test("converts both ways across the Solar Hijri new year", () => {
+  for (const [gregorian, jalali] of [
+    ["1799/03/21", "1178/01/01"],
+    ["1831/03/21", "1210/01/01"],
+    ["1832/03/20", "1210/12/30"],
+    ["2025/03/20", "1403/12/30"],
+    ["2025/03/21", "1404/01/01"],
+    ["2025/10/01", "1404/07/09"],
+    ["2026/03/20", "1404/12/29"],
+    ["2026/03/21", "1405/01/01"],
+    ["2058/03/21", "1437/01/01"],
+    ["2091/03/21", "1470/01/01"],
+    ["2124/03/19", "1502/12/29"],
+    ["2124/03/20", "1503/01/01"],
+  ] as const) {
+    assert.equal(convertDate(gregorian, { from: "gregorian", to: "jalali" }), jalali);
+    assert.equal(convertDate(jalali, { from: "jalali", to: "gregorian" }), gregorian);
+  }
+});
+
 test("accepts a JavaScript Date as local Gregorian date and time", () => {
   const input = new Date(2024, 2, 20, 14, 5, 9);
   assert.equal(convertDate(input, {
